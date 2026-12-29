@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<link rel="manifest" href="manifest.webmanifest">
+<title>PokéVault</title>
+<style>
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#101827;color:#f8fafc}
+*{box-sizing:border-box}body{margin:0;padding:22px;max-width:760px;margin:auto}header{padding:20px 0}h1{margin:0;font-size:30px}p{color:#cbd5e1}.panel{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;margin:14px 0}
+input,select,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;width:100%;margin:5px 0}
+button{background:#2563eb;border:0;font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats{font-size:25px;font-weight:700}.muted{color:#94a3b8;font-size:13px}.card{border-top:1px solid #475569;padding:12px 0}.actions{display:flex;gap:8px}.actions button{flex:1}.danger{background:#991b1b}
+</style>
+</head>
+<body>
+<header><h1>⚡ PokéVault</h1><p>Your Pokémon collection, all in one place.</p></header>
+<section class="grid">
+<div class="panel"><div class="stats" id="count">0</div><div class="muted">Cards recorded</div></div>
+<div class="panel"><div class="stats" id="total">£0.00</div><div class="muted">Estimated collection value</div></div>
+</section>
+<section class="panel">
+<h2>Add a card</h2>
+<form id="cardForm">
+<input id="name" placeholder="Card name (e.g. Charizard)" required>
+<div class="grid"><input id="set" placeholder="Set"><input id="number" placeholder="Card number"></div>
+<div class="grid"><select id="language"><option>English</option><option>Japanese</option><option>Chinese</option><option>Korean</option><option>French</option><option>German</option><option>Spanish</option><option>Italian</option><option>Portuguese</option><option>Other</option></select>
+<select id="condition"><option>Raw</option><option>Graded</option></select></div>
+<div class="grid"><select id="grader"><option>None</option><option>PSA</option><option>ACE</option><option>PCG</option><option>CGC</option><option>Other</option></select><input id="grade" placeholder="Grade (e.g. 9)"></div>
+<div class="grid"><input id="quantity" type="number" min="1" value="1" placeholder="Quantity"><input id="value" type="number" min="0" step=".01" placeholder="Estimated value (£)"></div>
+<button type="submit">Add to collection</button>
+</form>
+</section>
+<section class="panel"><h2>My collection</h2><div class="actions"><button id="export">Export CSV</button><button id="importBtn">Import CSV</button></div><input id="csv" type="file" accept=".csv,text/csv" hidden><div id="cards"></div></section>
+<p class="muted">Version 1 stores your collection on this device. Export a CSV backup regularly. Shared accounts and automatic eBay sold prices are not included yet.</p>
+<script>
+const KEY='pokevault-v1';let cards=JSON.parse(localStorage.getItem(KEY)||'[]');
+const $=id=>document.getElementById(id);const money=n=>'£'+Number(n||0).toFixed(2);
+function save(){localStorage.setItem(KEY,JSON.stringify(cards));render()}
+function render(){$('count').textContent=cards.reduce((s,c)=>s+Number(c.quantity||1),0);$('total').textContent=money(cards.reduce((s,c)=>s+Number(c.value||0)*Number(c.quantity||1),0));$('cards').innerHTML=cards.length?cards.map((c,i)=>`<div class="card"><b>${esc(c.name)}</b> <span class="muted">${esc(c.set||'')}</span><div class="muted">${esc(c.language)} · ${esc(c.condition)}${c.condition==='Graded'?' · '+esc(c.grader)+' '+esc(c.grade):''} · Qty ${c.quantity} · ${money(c.value)}</div><button class="danger" onclick="removeCard(${i})">Delete</button></div>`).join(''):'<p class="muted">No cards added yet.</p>'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+window.removeCard=i=>{cards.splice(i,1);save()};
+$('cardForm').addEventListener('submit',e=>{e.preventDefault();cards.push({name:$('name').value,set:$('set').value,number:$('number').value,language:$('language').value,condition:$('condition').value,grader:$('grader').value,grade:$('grade').value,quantity:$('quantity').value,value:$('value').value});e.target.reset();$('quantity').value=1;save()});
+$('export').onclick=()=>{const rows=[['name','set','number','language','condition','grader','grade','quantity','value'],...cards.map(c=>['name','set','number','language','condition','grader','grade','quantity','value'].map(k=>c[k]??''))];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='pokevault-collection.csv';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('csv').click();
+$('csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const lines=(await f.text()).split(/\r?\n/).filter(Boolean);const parse=line=>{let out=[],v='',q=false;for(let i=0;i<line.length;i++){let ch=line[i];if(ch==='"'&&line[i+1]==='"'){v+='"';i++}else if(ch==='"')q=!q;else if(ch===','&&!q){out.push(v);v=''}else v+=ch}out.push(v);return out};const h=parse(lines.shift()).map(x=>x.trim().toLowerCase());for(const line of lines){const r=parse(line),o={};h.forEach((k,i)=>o[k]=r[i]||'');const name=o.name||o.card||o['card name']||o.title;if(name)cards.push({name,set:o.set||o['set name']||'',number:o.number||o['card number']||'',language:o.language||'English',condition:o.condition||o.type||'Raw',grader:o.grader||o.company||'None',grade:o.grade||'',quantity:o.quantity||1,value:o.value||o.price||0})}save();e.target.value=''};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));render();
+</script>
+</body></html>
