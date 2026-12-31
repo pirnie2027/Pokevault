@@ -28,3 +28,6 @@ This is a working local-first front end, not a connected price-data service:
 - Browser storage is local to that browser/device. Export backups regularly. Photos make backups larger.
 
 No subscription or paid API is used by this version.
+
+## Online Pokémon card catalogue (added)
+The card form now includes a live catalogue search powered by CardCorpus public JSON data. Search by card name, set or collector number; choosing a match fills the name, set, number, rarity and card image where available. It requires an internet connection for the first catalogue fetch. It does not automatically determine market value: market pricing is a separate data feed and must not be confused with catalogue metadata.

@@ -64,6 +64,13 @@
   <form id="cardForm" method="dialog">
     <div class="dialog-head"><h2 id="dialogTitle">Add card</h2><button type="button" class="close" id="closeDialog">×</button></div>
     <input type="hidden" id="cardId">
+    <section class="catalog-search">
+      <label>Find card in Pokémon TCG database
+        <input id="catalogQuery" autocomplete="off" placeholder="Search card name, set or number">
+      </label>
+      <div id="catalogStatus" class="hint">Search the card catalogue to fill in the card details automatically.</div>
+      <div id="catalogResults" class="catalog-results"></div>
+    </section>
     <label>Card name<input id="name" required placeholder="e.g. Charizard ex"></label>
     <div class="two"><label>Set<input id="set" placeholder="Set name"></label><label>Card number<input id="number" placeholder="e.g. 199/165"></label></div>
     <div class="two"><label>Type<select id="conditionType"><option>Raw</option><option>Graded</option></select></label><label>Condition / grader<input id="condition" placeholder="LP / PSA / ACE / PCG"></label></div>

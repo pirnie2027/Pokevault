@@ -47,3 +47,68 @@ function parseCSV(s){const lines=s.replace(/\r/g,'').split('\n').filter(Boolean)
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 let installPrompt;$('installBtn').hidden=true;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false});$('installBtn').onclick=async()=>{if(installPrompt){installPrompt.prompt();installPrompt=null}};
 render();
+// CardCorpus catalogue integration: public JSON catalogue, no paid API key.
+const CATALOG_BASE='https://pokemon.cardcorpus.com/v1/';
+let catalogIndex=null, catalogLists={}, catalogTimer=null, catalogMatches=[];
+async function getCatalogIndex(){
+  if(catalogIndex)return catalogIndex;
+  const r=await fetch(CATALOG_BASE+'index.json'); if(!r.ok)throw Error('Card catalogue is unavailable');
+  catalogIndex=await r.json(); return catalogIndex;
+}
+async function getCatalogList(catalogId){
+  if(catalogLists[catalogId])return catalogLists[catalogId];
+  const r=await fetch(CATALOG_BASE+'cards/'+encodeURIComponent(catalogId)+'.json');
+  if(!r.ok)throw Error('Could not load '+catalogId+' card list');
+  const data=await r.json();
+  const list=Array.isArray(data)?data:(data.cards||data.items||data.data||[]);
+  catalogLists[catalogId]=list;return list;
+}
+function cardPictureUrl(card){
+  const pic=card.picture?.front?.image || card.picture?.front || card.picture;
+  if(typeof pic==='string' && pic.startsWith('http'))return pic;
+  if(typeof pic==='string' && catalogIndex?.pictures?.sized){
+    return catalogIndex.pictures.sized.replace('{id}',pic).replace('{width}','480');
+  }
+  return '';
+}
+function catalogSetName(c){return c.set?.name||c.set?.englishName||c.setName||c.expansion||''}
+function catalogNumber(c){return c.number?.printed||c.number?.short||c.number||''}
+function catalogCardName(c){return c.englishName||c.name||''}
+function showCatalogResults(items){
+  const box=$('catalogResults');catalogMatches=items;
+  box.innerHTML=items.length?items.slice(0,35).map((c,i)=>`<button type="button" class="catalog-result" data-index="${i}">${cardPictureUrl(c)?`<img src="${cardPictureUrl(c)}" alt="">`:'<span>🃏</span>'}<span><strong>${esc(catalogCardName(c))}</strong>${esc(catalogSetName(c))} · ${esc(catalogNumber(c))}${c.rarity?' · '+esc(c.rarity):''}</span></button>`).join(''):'<div class="hint">No matches found. Try a card name, set name or collector number.</div>';
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>chooseCatalogCard(catalogMatches[+b.dataset.index]));
+}
+async function searchCatalog(q){
+  const status=$('catalogStatus'); if(q.length<2){$('catalogResults').innerHTML='';status.textContent='Enter at least 2 characters.';return}
+  status.textContent='Searching Pokémon card database…';
+  try{
+    const idx=await getCatalogIndex();
+    const catalogs=(idx.catalogs||[]).map(x=>x.id).filter(Boolean);
+    // Load the main English catalogue first; other catalogues are searched when the query suggests a non-English card.
+    const selected=catalogs.filter(x=>x==='english');
+    if(/[\u3040-\u30ff\u4e00-\u9faf]/.test(q))selected.push(...catalogs.filter(x=>x!=='english'));
+    if(!selected.length)selected.push(...catalogs.slice(0,1));
+    const lists=await Promise.all(selected.map(getCatalogList));
+    const terms=q.toLowerCase().trim().split(/\s+/);
+    let found=lists.flat().filter(c=>{
+      const hay=[catalogCardName(c),c.name,c.englishName,catalogSetName(c),catalogNumber(c),c.rarity].join(' ').toLowerCase();
+      return terms.every(t=>hay.includes(t));
+    });
+    found=found.slice(0,35);status.textContent=`${found.length} matching catalogue entries`;showCatalogResults(found);
+  }catch(e){status.textContent='Could not reach the online card catalogue. Check your connection and try again.';console.error(e)}
+}
+function chooseCatalogCard(c){
+  $('name').value=catalogCardName(c);
+  $('set').value=catalogSetName(c);
+  $('number').value=catalogNumber(c);
+  if(c.rarity)$('condition').value=c.rarity;
+  const img=cardPictureUrl(c);if(img)pendingImage=img;
+  $('catalogQuery').value=catalogCardName(c);
+  $('catalogStatus').textContent='Card details filled from the Pokémon TCG database. Add your condition, grade and value, then save.';
+  $('catalogResults').innerHTML='';
+}
+$('catalogQuery').addEventListener('input',()=>{
+  clearTimeout(catalogTimer);const q=$('catalogQuery').value.trim();
+  catalogTimer=setTimeout(()=>searchCatalog(q),350);
+});
