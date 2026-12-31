@@ -1,1 +1,10 @@
-{"name":"PokéVault","short_name":"PokéVault","start_url":"./","display":"standalone","background_color":"#101827","theme_color":"#111827","icons":[]}
+{
+  "name": "PokéVault",
+  "short_name": "PokéVault",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#111827",
+  "description": "Pokémon card collection tracker",
+  "icons": []
+}

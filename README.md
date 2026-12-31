@@ -1,17 +1,30 @@
 # PokéVault
 
-A free, mobile-friendly Pokémon collection tracker prototype.
+A free, static, installable-first Pokémon collection tracker designed for GitHub Pages.
 
-## Included
-- Add and delete raw or graded cards
-- Record language, grading company, grade, quantity and estimated GBP value
-- Import/export CSV backups
-- Basic offline caching
+## Included now
+- Add/edit/delete raw and graded card records.
+- Save card photos locally in the browser (compressed before storage).
+- Collection value, copy counts, purchase cost and estimated gain/loss.
+- Watchlist with target prices (manual tracking).
+- Import JSON and CSV; export JSON backup and CSV.
+- Basic offline cache / PWA install support.
 
-## Publish with GitHub Pages
-1. Upload all four files to the root of your public repository.
-2. In repository Settings → Pages, choose **Deploy from a branch**.
-3. Select **main** and **/(root)**, then Save.
-4. When GitHub provides the Pages URL, open it in Safari on iPhone and choose Share → Add to Home Screen.
+## Deploy to GitHub Pages
+1. Download and unzip the PokéVault package.
+2. Open your existing GitHub repository (`Pokevault`).
+3. Upload **all files inside this folder** to the repository root (not the enclosing folder).
+4. Commit the changes.
+5. In Settings → Pages, use the existing deployment settings. Wait for the Pages build to finish, then refresh the site.
 
-Collection data is stored locally in the browser on that device. This prototype does not include cloud sync, shared accounts, direct Pulse TCG account access or automated eBay sold-price lookup.
+## Importing Pulse TCG
+Use a CSV or JSON export if Pulse TCG provides one. CSV headers supported include `name`, `set`, `number`, `condition`, `grade`, `quantity`, `paid`, `value`, `image`, `notes`. If the export uses different column names, the importer has a few common aliases, but may need a mapping adjustment.
+
+## Important limitations
+This is a working local-first front end, not a connected price-data service:
+- UK eBay sold listings are not available through a safe, free, unauthenticated browser endpoint. Scraping eBay from the phone/browser is unreliable and may be blocked. A reliable live sold-price feature needs a compliant data source and usually a small server-side component / credentials.
+- Camera input is included, and photos can be attached to cards. Automatic card identification requires an image-recognition API or a bundled card database/model.
+- Watchlist targets are stored, but automatic price alerts require scheduled server-side checks or a notification service.
+- Browser storage is local to that browser/device. Export backups regularly. Photos make backups larger.
+
+No subscription or paid API is used by this version.
